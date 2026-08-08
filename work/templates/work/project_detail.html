@@ -8,33 +8,33 @@
     <span class="section-pct-pill">{{ project.get_estimation_type_display }}</span>
     <div style="font-size:16px;font-weight:600;margin-top:6px">{{ project.name }}{% if project.location %} — {{ project.location }}{% endif %}</div>
     <div style="font-size:12px;color:var(--text-secondary);margin-top:2px">
-      {{ project.area_sqft }} sqft &times; ₹{{ project.rate_per_sqft }}/sqft
+      {{ project.area_sqft }} sqft &times; ₹{{ project.rate_per_sqft|inr }}/sqft
       {% if project.customer_name %}&middot; Customer: {{ project.customer_name }}{% endif %}
       {% if project.customer_mobile %} ({{ project.customer_mobile }}){% endif %}
     </div>
-    <div style="font-size:13px;font-weight:600;color:var(--blue-600);margin-top:6px">Total budget: ₹{{ project.total_budget }}</div>
+    <div style="font-size:13px;font-weight:600;color:var(--blue-600);margin-top:6px">Total budget: ₹{{ project.total_budget|inr }}</div>
   </div>
 
   <div class="work-budget-bar">
     <div>
       <div style="font-size:12px;color:var(--text-secondary);margin-bottom:2px">Work budget</div>
-      <div style="font-size:15px;font-weight:600">₹{{ project.total_budget }} total</div>
+      <div style="font-size:15px;font-weight:600">₹{{ project.total_budget|inr }} total</div>
     </div>
     <div class="work-budget-stats">
-      <div class="work-budget-stat"><div class="work-budget-stat-label">Allocated</div><div class="work-budget-stat-val" style="color:var(--blue-600)">₹{{ project.work_allocated }}</div></div>
-      <div class="work-budget-stat"><div class="work-budget-stat-label">Spent</div><div class="work-budget-stat-val" style="color:var(--amber-600)">₹{{ project.work_spent }}</div></div>
-      <div class="work-budget-stat"><div class="work-budget-stat-label">Remaining</div><div class="work-budget-stat-val" style="color:var(--green-600)">₹{{ project.work_remaining }}</div></div>
+      <div class="work-budget-stat"><div class="work-budget-stat-label">Allocated</div><div class="work-budget-stat-val" style="color:var(--blue-600)">₹{{ project.work_allocated|inr }}</div></div>
+      <div class="work-budget-stat"><div class="work-budget-stat-label">Spent</div><div class="work-budget-stat-val" style="color:var(--amber-600)">₹{{ project.work_spent|inr }}</div></div>
+      <div class="work-budget-stat"><div class="work-budget-stat-label">Remaining</div><div class="work-budget-stat-val" style="color:var(--green-600)">₹{{ project.work_remaining|inr }}</div></div>
     </div>
   </div>
 
   {% for section in project.sections.all %}
-  <div class="section-block open">
+  <div class="section-block open" data-toggle-id="section-{{ section.pk }}">
     <div class="section-block-header" onclick="toggleBlock(this.parentElement)">
       <div class="section-name">
         {{ section.name }}
         <span class="section-pct-pill">{{ section.percent }}%</span>
-        <span class="section-amt">₹{{ section.amount }}</span>
-        <span class="section-spent">&middot; Spent: ₹{{ section.spent }}</span>
+        <span class="section-amt">₹{{ section.amount|inr }}</span>
+        <span class="section-spent">&middot; Spent: ₹{{ section.spent|inr }}</span>
         {% if section.is_over_budget %}
           <span class="section-warn">⚠ over budget</span>
         {% else %}
@@ -55,12 +55,12 @@
       </div>
 
       {% for sub in section.subsplits.all %}
-      <div class="subsplit-block open">
+      <div class="subsplit-block open" data-toggle-id="subsplit-{{ sub.pk }}">
         <div class="subsplit-header" onclick="toggleBlock(this.parentElement)">
           <span class="subsplit-name">{{ sub.name }}</span>
           <span class="subsplit-pct-pill">{{ sub.percent }}%</span>
-          <span class="subsplit-amt">= ₹{{ sub.amount }}</span>
-          {% if sub.is_over_budget %}<span class="section-warn">⚠ ₹{{ sub.spent }} spent — over budget</span>{% endif %}
+          <span class="subsplit-amt">= ₹{{ sub.amount|inr }}</span>
+          {% if sub.is_over_budget %}<span class="section-warn">⚠ ₹{{ sub.spent|inr }} spent — over budget</span>{% endif %}
           <button type="button" class="btn btn-sm" style="margin-left:8px" onclick="event.stopPropagation();document.getElementById('subsplit-edit-{{ sub.pk }}').classList.toggle('open')" title="Edit sub split">✎</button>
           <span class="subsplit-chevron">▾</span>
         </div>
@@ -79,9 +79,37 @@
             <div class="billing-block-header">
               <div class="billing-block-title">
                 {{ block.get_block_type_display }} — {{ block.template_name }}
+                {% if block.rows.count == 0 %}
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('block-edit-{{ block.pk }}').classList.toggle('open')" title="Change type/template">✎</button>
+                {% endif %}
               </div>
-              <span style="font-size:11px;color:var(--text-secondary)">Total: <strong style="color:var(--text)">₹{{ block.total }}</strong></span>
+              <span style="font-size:11px;color:var(--text-secondary)">Total: <strong style="color:var(--text)">₹{{ block.total|inr }}</strong></span>
             </div>
+
+            {% if block.rows.count == 0 %}
+            <div class="row-add-panel" id="block-edit-{{ block.pk }}">
+              <form method="post" action="{% url 'edit_billing_block' block.pk %}" class="inline-form">
+                {% csrf_token %}
+                <div class="field">
+                  <label>Block type</label>
+                  <select name="block_type" id="block_type_edit{{ block.pk }}" onchange="filterTemplates('edit{{ block.pk }}')">
+                    {% if block.block_type == 'material' or not sub.has_material_block %}<option value="material" {% if block.block_type == 'material' %}selected{% endif %}>Material</option>{% endif %}
+                    {% if block.block_type == 'worker' or not sub.has_worker_block %}<option value="worker" {% if block.block_type == 'worker' %}selected{% endif %}>Worker</option>{% endif %}
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Template</label>
+                  <select name="template_name" id="template_name_edit{{ block.pk }}">
+                    {% for name in material_templates %}<option value="{{ name }}" data-type="material" {% if name == block.template_name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                    {% for name in worker_templates %}<option value="{{ name }}" data-type="worker" {% if name == block.template_name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+              </form>
+              <script>filterTemplates('edit{{ block.pk }}');</script>
+            </div>
+            {% endif %}
+
             <div class="billing-table-wrap">
               <table>
                 <thead>
@@ -96,7 +124,7 @@
                     {% for col in block.columns %}<td>{{ row.values|get_item:col }}</td>{% endfor %}
                     <td style="white-space:nowrap">
                       <button type="button" class="btn btn-sm" title="Edit row" onclick="document.getElementById('row-view-{{ row.pk }}').style.display='none';document.getElementById('row-edit-{{ row.pk }}').style.display='table-row'">✎</button>
-                      <form method="post" action="{% url 'delete_billing_row' row.pk %}" style="display:inline">
+                      <form method="post" action="{% url 'delete_billing_row' row.pk %}" style="display:inline" onsubmit="return confirm('Delete this row?')">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-sm" title="Delete row">✕</button>
                       </form>
@@ -123,7 +151,7 @@
                   {% endfor %}
                   <tr class="billing-total-row">
                     <td colspan="{{ block.columns|length }}" style="text-align:right">{{ block.get_block_type_display }} total</td>
-                    <td class="{% if block.total > sub.amount %}warn-amt{% else %}ok-amt{% endif %}">₹{{ block.total }}</td>
+                    <td class="{% if block.total > sub.amount %}warn-amt{% else %}ok-amt{% endif %}">₹{{ block.total|inr }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -152,13 +180,14 @@
           </div>
           {% endfor %}
 
+          {% if not sub.has_material_block or not sub.has_worker_block %}
           <form method="post" action="{% url 'add_billing_block' sub.pk %}" class="inline-form">
             {% csrf_token %}
             <div class="field">
               <label>Block type</label>
               <select name="block_type" id="block_type_{{ sub.pk }}" onchange="filterTemplates({{ sub.pk }})">
-                <option value="material">Material</option>
-                <option value="worker">Worker</option>
+                {% if not sub.has_material_block %}<option value="material">Material</option>{% endif %}
+                {% if not sub.has_worker_block %}<option value="worker">Worker</option>{% endif %}
               </select>
             </div>
             <div class="field">
@@ -170,6 +199,10 @@
             </div>
             <button type="submit" class="btn btn-sm">+ Add material/worker block</button>
           </form>
+          <script>filterTemplates({{ sub.pk }});</script>
+          {% else %}
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:8px">Material and Worker blocks already added — that's the max for one sub split.</div>
+          {% endif %}
 
         </div>
       </div>
@@ -198,7 +231,18 @@
 </div>
 
 <script>
-function toggleBlock(el){ el.classList.toggle('open'); }
+function toggleBlock(el){
+  el.classList.toggle('open');
+  var id = el.dataset.toggleId;
+  if (id) localStorage.setItem('cd_open_' + id, el.classList.contains('open'));
+}
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('[data-toggle-id]').forEach(function(el){
+    var stored = localStorage.getItem('cd_open_' + el.dataset.toggleId);
+    if (stored === 'false') el.classList.remove('open');
+    else if (stored === 'true') el.classList.add('open');
+  });
+});
 
 function wireAutoCalc(formId, amountCol){
   var form = document.getElementById(formId);
@@ -216,8 +260,10 @@ function wireAutoCalc(formId, amountCol){
   price.addEventListener('input', recalc);
 }
 function filterTemplates(subId){
-  var type = document.getElementById('block_type_' + subId).value;
+  var typeSelect = document.getElementById('block_type_' + subId);
   var select = document.getElementById('template_name_' + subId);
+  if (!typeSelect || !select) return;
+  var type = typeSelect.value;
   var opts = select.querySelectorAll('option');
   var firstVisible = null;
   opts.forEach(function(o){
@@ -225,7 +271,8 @@ function filterTemplates(subId){
     o.hidden = !show;
     if (show && !firstVisible) firstVisible = o.value;
   });
-  if (firstVisible) select.value = firstVisible;
+  var current = select.options[select.selectedIndex];
+  if ((!current || current.hidden) && firstVisible) select.value = firstVisible;
 }
 </script>
 {% endblock %}

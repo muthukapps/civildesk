@@ -117,6 +117,14 @@ class SubSplit(models.Model):
     def is_over_budget(self):
         return self.spent > self.amount
 
+    @property
+    def has_material_block(self):
+        return any(b.block_type == 'material' for b in self.billing_blocks.all())
+
+    @property
+    def has_worker_block(self):
+        return any(b.block_type == 'worker' for b in self.billing_blocks.all())
+
 
 class BillingBlock(models.Model):
     BLOCK_TYPE_CHOICES = [

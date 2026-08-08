@@ -125,20 +125,51 @@ def add_billing_block(request, subsplit_id):
         if form.is_valid():
             block_type = form.cleaned_data['block_type']
             template_name = form.cleaned_data['template_name']
-            template = get_template(block_type, template_name)
-            if template:
-                BillingBlock.objects.create(
-                    subsplit=subsplit,
-                    block_type=block_type,
-                    template_name=template_name,
-                    columns=template['columns'],
-                    amount_column=template['amount_column'],
-                )
+            if subsplit.billing_blocks.filter(block_type=block_type).exists():
+                messages.error(request, f'This sub split already has a {block_type} block — only one of each is allowed.')
             else:
-                messages.error(request, 'Unknown template for that block type.')
+                template = get_template(block_type, template_name)
+                if template:
+                    BillingBlock.objects.create(
+                        subsplit=subsplit,
+                        block_type=block_type,
+                        template_name=template_name,
+                        columns=template['columns'],
+                        amount_column=template['amount_column'],
+                    )
+                else:
+                    messages.error(request, 'Unknown template for that block type.')
         else:
             messages.error(request, 'Could not add block — check the form.')
     return redirect('project_detail', pk=subsplit.section.project.pk)
+
+
+def edit_billing_block(request, block_id):
+    block = get_object_or_404(BillingBlock, pk=block_id, subsplit__section__project__organization=request.org)
+    project_pk = block.subsplit.section.project.pk
+    if block.rows.exists():
+        messages.error(request, 'Cannot change block type once entries have been added — delete the entries first.')
+        return redirect('project_detail', pk=project_pk)
+    if request.method == 'POST':
+        form = BillingBlockCreateForm(request.POST)
+        if form.is_valid():
+            block_type = form.cleaned_data['block_type']
+            template_name = form.cleaned_data['template_name']
+            if block.subsplit.billing_blocks.exclude(pk=block.pk).filter(block_type=block_type).exists():
+                messages.error(request, f'This sub split already has a {block_type} block — only one of each is allowed.')
+            else:
+                template = get_template(block_type, template_name)
+                if template:
+                    block.block_type = block_type
+                    block.template_name = template_name
+                    block.columns = template['columns']
+                    block.amount_column = template['amount_column']
+                    block.save()
+                else:
+                    messages.error(request, 'Unknown template for that block type.')
+        else:
+            messages.error(request, 'Could not update block — check the form.')
+    return redirect('project_detail', pk=project_pk)
 
 
 def add_billing_row(request, block_id):
