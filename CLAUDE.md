@@ -18,12 +18,27 @@ venv/bin/python manage.py runserver 0.0.0.0:8000
 1. Org + role (done — see `accounts` app)
 2. Work tab — Project → Section → Sub Split → Material/Worker billing blocks
    (dynamic names, % of parent budget, editable column templates per block)
+   — **in progress now**, building against the client spec
 3. Users — org user management (invite/manage staff under an org)
 4. Document upload — per-section, grouped in a Documents view
 5. PDF export — at sub split, section, and whole-project level
 
 **Explicitly parked, not in scope yet:** SMS templates, Supplier settings.
 Don't build these unless asked — they were deferred deliberately.
+
+**Deferred, not blocking development:** production DNS (`*.cd.velq.in`),
+wildcard SSL (DNS-01 challenge), and the Nginx block — all designed (see
+§2b below) but not yet applied to the real server. Local dev work continues
+without these; revisit when actually ready to deploy.
+
+**Client spec reference:** `CivilDesk_WorkLayer_FinalSpec.md` (Work tab core
+flow, billing templates, column editor, document upload, export). §8 of that
+spec parks a few structural questions (worker block L/B/D columns vs simple
+days×rate, nesting beyond 3 levels, template consolidation, GST billing) —
+these do **not** block a first working version: the spec's own §2 already
+gives concrete starting templates (2 worker, 6 material) and the column
+editor lets any block's columns be renamed/added/removed per instance
+regardless. Build against what's already decided; don't re-block on §8.
 
 ## Critical Rules — Never Break These
 
