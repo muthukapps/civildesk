@@ -90,16 +90,27 @@
                   </tr>
                 </tbody>
               </table>
-              <form method="post" action="{% url 'add_billing_row' block.pk %}" class="inline-form" style="border-radius:0">
-                {% csrf_token %}
-                {% for col in block.columns %}
-                <div class="field">
-                  <label>{{ col }}</label>
-                  <input type="text" name="{{ col }}">
-                </div>
-                {% endfor %}
-                <button type="submit" class="btn btn-sm btn-primary">+ Add row</button>
-              </form>
+              <button type="button" class="add-row-btn" onclick="document.getElementById('row-panel-{{ block.pk }}').classList.toggle('open')">+ Add row</button>
+              <div class="row-add-panel" id="row-panel-{{ block.pk }}">
+                <form method="post" action="{% url 'add_billing_row' block.pk %}" class="inline-form" id="row-form-{{ block.pk }}">
+                  {% csrf_token %}
+                  {% for col in block.columns %}
+                    {% if col == 'S.No' %}
+                    <div class="field" style="min-width:60px">
+                      <label>S.No</label>
+                      <input type="text" value="{{ block.rows.count|add:1 }}" disabled style="background:var(--border-light)">
+                      <input type="hidden" name="S.No" value="{{ block.rows.count|add:1 }}">
+                    </div>
+                    {% elif col == 'Date' %}
+                    <div class="field"><label>Date</label><input type="date" name="Date"></div>
+                    {% else %}
+                    <div class="field"><label>{{ col }}</label><input type="text" name="{{ col }}"></div>
+                    {% endif %}
+                  {% endfor %}
+                  <button type="submit" class="btn btn-sm btn-primary">Add row</button>
+                </form>
+              </div>
+              <script>wireAutoCalc('row-form-{{ block.pk }}', '{{ block.amount_column }}');</script>
             </div>
           </div>
           {% endfor %}
@@ -151,6 +162,22 @@
 
 <script>
 function toggleBlock(el){ el.classList.toggle('open'); }
+
+function wireAutoCalc(formId, amountCol){
+  var form = document.getElementById(formId);
+  if (!form) return;
+  var qty = form.querySelector('[name="Qty"]') || form.querySelector('[name="Nos"]');
+  var price = form.querySelector('[name="Price"]');
+  var amount = form.querySelector('[name="' + amountCol + '"]');
+  if (!qty || !price || !amount) return; // template doesn't have this simple Qty/Nos x Price shape — leave manual entry
+  function recalc(){
+    var q = parseFloat(qty.value) || 0;
+    var p = parseFloat(price.value) || 0;
+    amount.value = q && p ? (q * p) : '';
+  }
+  qty.addEventListener('input', recalc);
+  price.addEventListener('input', recalc);
+}
 function filterTemplates(subId){
   var type = document.getElementById('block_type_' + subId).value;
   var select = document.getElementById('template_name_' + subId);
