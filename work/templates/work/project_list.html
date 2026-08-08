@@ -1,0 +1,24 @@
+{% extends 'work/base_work.html' %}
+{% block title %}Projects — CivilDesk{% endblock %}
+{% block content %}
+<div class="content-area">
+  <div class="section-header">
+    <div class="section-title">Projects</div>
+    <a class="btn btn-primary" href="{% url 'project_create' %}">+ New project</a>
+  </div>
+
+  {% for project in projects %}
+  <div class="project-card">
+    <a href="{% url 'project_detail' project.pk %}" style="flex:1">
+      <div class="project-card-name">{{ project.name }}</div>
+      <div class="project-card-meta">
+        {% if project.customer_name %}Customer: {{ project.customer_name }} &middot; {% endif %}
+        Budget: ₹{{ project.total_budget }}
+      </div>
+    </a>
+  </div>
+  {% empty %}
+  <div class="card">No projects yet. Create the first one.</div>
+  {% endfor %}
+</div>
+{% endblock %}

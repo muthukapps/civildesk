@@ -1,0 +1,26 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{% block title %}CivilDesk{% endblock %}</title>
+<link rel="stylesheet" href="{% static 'work/css/work.css' %}">
+</head>
+<body>
+<div class="topnav">
+  <div class="topnav-logo">CivilDesk{% if request.org %} — {{ request.org.name }}{% endif %}</div>
+  <div style="display:flex;gap:16px;align-items:center">
+    <a href="{% url 'project_list' %}">Projects</a>
+    <a href="{% url 'dashboard' %}">Dashboard</a>
+    <a href="{% url 'logout' %}">Log out</a>
+  </div>
+</div>
+{% if messages %}
+<div class="content-area" style="padding-bottom:0">
+  {% for message in messages %}
+    <div class="card" style="margin-bottom:10px;color:var(--red-600)">{{ message }}</div>
+  {% endfor %}
+</div>
+{% endif %}
+{% block content %}{% endblock %}
+</body>
+</html>
