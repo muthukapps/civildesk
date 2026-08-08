@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CivilDesk — Dashboard</title>
+<style>
+  body{font-family:sans-serif;background:#f5f6fa;margin:0;color:#1a1d2e}
+  .topbar{background:#0C447C;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
+  .topbar a{color:#fff;text-decoration:none;font-size:13px}
+  .content{padding:24px}
+  .card{background:#fff;border-radius:12px;padding:20px;max-width:480px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
+  .meta{color:#6b7280;font-size:13px;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <strong>CivilDesk</strong>
+  <a href="{% url 'logout' %}">Log out</a>
+</div>
+<div class="content">
+  <div class="card">
+    <h2>Welcome, {{ user.get_full_name|default:user.username }}</h2>
+    {% if request.org %}
+      <div class="meta">Organization: {{ request.org.name }} &middot; Role: {{ request.org_role }}</div>
+    {% else %}
+      <div class="meta">No organization membership — superuser view</div>
+    {% endif %}
+    <p>Projects and Work Layer are not built yet.</p>
+  </div>
+</div>
+</body>
+</html>
