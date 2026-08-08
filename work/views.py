@@ -83,6 +83,41 @@ def add_subsplit(request, section_id):
     return redirect('project_detail', pk=section.project.pk)
 
 
+def edit_section(request, section_id):
+    section = get_object_or_404(Section, pk=section_id, project__organization=request.org)
+    if request.method == 'POST':
+        form = SectionForm(request.POST, instance=section)
+        if form.is_valid():
+            form.save()
+        else:
+            messages.error(request, 'Could not update section — check the form.')
+    return redirect('project_detail', pk=section.project.pk)
+
+
+def edit_subsplit(request, subsplit_id):
+    subsplit = get_object_or_404(SubSplit, pk=subsplit_id, section__project__organization=request.org)
+    if request.method == 'POST':
+        form = SubSplitForm(request.POST, instance=subsplit)
+        if form.is_valid():
+            form.save()
+        else:
+            messages.error(request, 'Could not update sub split — check the form.')
+    return redirect('project_detail', pk=subsplit.section.project.pk)
+
+
+def edit_billing_row(request, row_id):
+    row = get_object_or_404(BillingRow, pk=row_id, block__subsplit__section__project__organization=request.org)
+    if request.method == 'POST':
+        values = dict(row.values)
+        for col in row.block.columns:
+            if col == 'S.No':
+                continue  # S.No stays as originally assigned, not user-editable
+            values[col] = request.POST.get(col, '').strip()
+        row.values = values
+        row.save()
+    return redirect('project_detail', pk=row.block.subsplit.section.project.pk)
+
+
 def add_billing_block(request, subsplit_id):
     subsplit = get_object_or_404(SubSplit, pk=subsplit_id, section__project__organization=request.org)
     if request.method == 'POST':

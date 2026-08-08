@@ -41,9 +41,18 @@
           <span class="section-ok">✓ within budget</span>
         {% endif %}
       </div>
+      <button type="button" class="btn btn-sm" style="margin-left:8px" onclick="event.stopPropagation();document.getElementById('section-edit-{{ section.pk }}').classList.toggle('open')" title="Edit section">✎</button>
       <span class="section-chevron">▾</span>
     </div>
     <div class="section-body">
+      <div class="row-add-panel" id="section-edit-{{ section.pk }}">
+        <form method="post" action="{% url 'edit_section' section.pk %}" class="inline-form">
+          {% csrf_token %}
+          <div class="field"><label>Section name</label><input type="text" name="name" value="{{ section.name }}" required></div>
+          <div class="field"><label>% of project budget</label><input type="number" step="0.01" name="percent" value="{{ section.percent }}" required style="width:90px"></div>
+          <button type="submit" class="btn btn-sm btn-primary">Save</button>
+        </form>
+      </div>
 
       {% for sub in section.subsplits.all %}
       <div class="subsplit-block open">
@@ -52,9 +61,18 @@
           <span class="subsplit-pct-pill">{{ sub.percent }}%</span>
           <span class="subsplit-amt">= ₹{{ sub.amount }}</span>
           {% if sub.is_over_budget %}<span class="section-warn">⚠ ₹{{ sub.spent }} spent — over budget</span>{% endif %}
-          <span class="subsplit-chevron" style="margin-left:auto">▾</span>
+          <button type="button" class="btn btn-sm" style="margin-left:8px" onclick="event.stopPropagation();document.getElementById('subsplit-edit-{{ sub.pk }}').classList.toggle('open')" title="Edit sub split">✎</button>
+          <span class="subsplit-chevron">▾</span>
         </div>
         <div class="subsplit-body">
+          <div class="row-add-panel" id="subsplit-edit-{{ sub.pk }}">
+            <form method="post" action="{% url 'edit_subsplit' sub.pk %}" class="inline-form">
+              {% csrf_token %}
+              <div class="field"><label>Sub split name</label><input type="text" name="name" value="{{ sub.name }}" required></div>
+              <div class="field"><label>% of section</label><input type="number" step="0.01" name="percent" value="{{ sub.percent }}" required style="width:90px"></div>
+              <button type="submit" class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </div>
 
           {% for block in sub.billing_blocks.all %}
           <div class="billing-block">
@@ -74,12 +92,31 @@
                 </thead>
                 <tbody>
                   {% for row in block.rows.all %}
-                  <tr>
+                  <tr id="row-view-{{ row.pk }}">
                     {% for col in block.columns %}<td>{{ row.values|get_item:col }}</td>{% endfor %}
-                    <td>
+                    <td style="white-space:nowrap">
+                      <button type="button" class="btn btn-sm" title="Edit row" onclick="document.getElementById('row-view-{{ row.pk }}').style.display='none';document.getElementById('row-edit-{{ row.pk }}').style.display='table-row'">✎</button>
                       <form method="post" action="{% url 'delete_billing_row' row.pk %}" style="display:inline">
                         {% csrf_token %}
                         <button type="submit" class="btn btn-sm" title="Delete row">✕</button>
+                      </form>
+                    </td>
+                  </tr>
+                  <tr id="row-edit-{{ row.pk }}" style="display:none">
+                    <td colspan="{{ block.columns|length|add:1 }}">
+                      <form method="post" action="{% url 'edit_billing_row' row.pk %}" class="inline-form" style="margin:0">
+                        {% csrf_token %}
+                        {% for col in block.columns %}
+                          {% if col == 'S.No' %}
+                          <div class="field" style="min-width:60px"><label>S.No</label><input type="text" value="{{ row.values|get_item:col }}" disabled style="background:var(--border-light)"></div>
+                          {% elif col == 'Date' %}
+                          <div class="field"><label>Date</label><input type="date" name="Date" value="{{ row.values|get_item:col }}"></div>
+                          {% else %}
+                          <div class="field"><label>{{ col }}</label><input type="text" name="{{ col }}" value="{{ row.values|get_item:col }}"></div>
+                          {% endif %}
+                        {% endfor %}
+                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                        <button type="button" class="btn btn-sm" onclick="document.getElementById('row-edit-{{ row.pk }}').style.display='none';document.getElementById('row-view-{{ row.pk }}').style.display='table-row'">Cancel</button>
                       </form>
                     </td>
                   </tr>
