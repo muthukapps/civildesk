@@ -1,26 +1,12 @@
 {% extends 'work/base_work.html' %}
 {% block title %}New project — CivilDesk{% endblock %}
 {% block content %}
-<div class="content-area" style="max-width:480px">
+<div class="content-area" style="max-width:520px">
   <div class="card">
     <h2 style="font-size:16px;margin-bottom:16px">New project</h2>
     <form method="post">
       {% csrf_token %}
-      {{ form.non_field_errors }}
-      <div class="field">
-        <label for="{{ form.name.id_for_label }}">Project name</label>
-        {{ form.name }}
-        {{ form.name.errors }}
-      </div>
-      <div class="field">
-        <label for="{{ form.customer_name.id_for_label }}">Customer name</label>
-        {{ form.customer_name }}
-      </div>
-      <div class="field">
-        <label for="{{ form.total_budget.id_for_label }}">Total budget (₹)</label>
-        {{ form.total_budget }}
-        {{ form.total_budget.errors }}
-      </div>
+      {% include 'work/_project_form_fields.html' %}
       <button type="submit" class="btn btn-primary">Create project</button>
     </form>
   </div>

@@ -92,6 +92,21 @@ tr:last-child td{border-bottom:none}
 
 .field{margin-bottom:12px}
 label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--text)}
-input,select{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:'DM Sans',sans-serif}
+input,select,textarea{width:100%;padding:7px 10px;border:1px solid var(--border);border-radius:var(--radius);font-size:13px;font-family:'DM Sans',sans-serif}
 .inline-form{display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:10px;background:var(--bg);border-radius:var(--radius);margin-top:8px}
 .inline-form .field{margin-bottom:0;min-width:120px}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(15,20,40,0.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}
+.modal-overlay.hidden{display:none}
+.modal-box{background:var(--surface);border-radius:var(--radius-xl);width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between}
+.modal-title{font-size:15px;font-weight:600}
+.modal-close{cursor:pointer;font-size:20px;color:var(--text-secondary);border:none;background:none}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--border-light);display:flex;justify-content:flex-end;gap:8px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* COLLAPSIBLE ROW-ADD */
+.row-add-panel{display:none;padding:10px;background:var(--bg);border-radius:var(--radius);margin-top:0}
+.row-add-panel.open{display:block}

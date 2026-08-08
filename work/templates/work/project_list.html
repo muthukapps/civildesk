@@ -4,7 +4,7 @@
 <div class="content-area">
   <div class="section-header">
     <div class="section-title">Projects</div>
-    <a class="btn btn-primary" href="{% url 'project_create' %}">+ New project</a>
+    <button class="btn btn-primary" onclick="document.getElementById('new-project-modal').classList.remove('hidden')">+ New project</button>
   </div>
 
   {% for project in projects %}
@@ -20,5 +20,24 @@
   {% empty %}
   <div class="card">No projects yet. Create the first one.</div>
   {% endfor %}
+</div>
+
+<div class="modal-overlay hidden" id="new-project-modal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <div class="modal-title">Add new project</div>
+      <button type="button" class="modal-close" onclick="document.getElementById('new-project-modal').classList.add('hidden')">✕</button>
+    </div>
+    <form method="post" action="{% url 'project_create' %}">
+      {% csrf_token %}
+      <div class="modal-body">
+        {% include 'work/_project_form_fields.html' %}
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn" onclick="document.getElementById('new-project-modal').classList.add('hidden')">Cancel</button>
+        <button type="submit" class="btn btn-primary">✓ Create project</button>
+      </div>
+    </form>
+  </div>
 </div>
 {% endblock %}

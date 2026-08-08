@@ -9,9 +9,10 @@ class SectionInline(admin.TabularInline):
 
 @admin.register(Project)
 class ProjectAdmin(admin.ModelAdmin):
-    list_display = ('name', 'organization', 'customer_name', 'total_budget', 'is_active', 'created_at')
-    list_filter = ('organization', 'is_active')
-    search_fields = ('name', 'customer_name')
+    list_display = ('name', 'organization', 'customer_name', 'estimation_type', 'total_budget', 'is_active', 'created_at')
+    list_filter = ('organization', 'estimation_type', 'is_active')
+    search_fields = ('name', 'customer_name', 'location')
+    readonly_fields = ('total_budget',)
     inlines = [SectionInline]
 
 

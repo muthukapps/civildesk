@@ -6,7 +6,12 @@ from .billing_templates import get_template_choices
 class ProjectForm(forms.ModelForm):
     class Meta:
         model = Project
-        fields = ['name', 'customer_name', 'total_budget']
+        fields = [
+            'name', 'location', 'customer_name', 'customer_mobile',
+            'estimation_type', 'work_type', 'area_sqft', 'rate_per_sqft', 'notes',
+        ]
+        # total_budget is intentionally excluded — it's always derived from
+        # area_sqft x rate_per_sqft in Project.save(), never entered directly.
 
 
 class SectionForm(forms.ModelForm):

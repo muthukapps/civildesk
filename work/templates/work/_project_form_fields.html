@@ -1,0 +1,74 @@
+{{ form.non_field_errors }}
+<div class="two-col">
+  <div class="field">
+    <label for="{{ form.name.id_for_label }}">Project name</label>
+    {{ form.name }}
+    {{ form.name.errors }}
+  </div>
+  <div class="field">
+    <label for="{{ form.location.id_for_label }}">Location</label>
+    {{ form.location }}
+  </div>
+</div>
+<div class="two-col">
+  <div class="field">
+    <label for="{{ form.customer_name.id_for_label }}">Customer name</label>
+    {{ form.customer_name }}
+  </div>
+  <div class="field">
+    <label for="{{ form.customer_mobile.id_for_label }}">Customer mobile</label>
+    {{ form.customer_mobile }}
+  </div>
+</div>
+<div class="field">
+  <label for="{{ form.estimation_type.id_for_label }}">Estimation type</label>
+  {{ form.estimation_type }}
+</div>
+<div class="field" id="work-type-field" style="display:none">
+  <label for="{{ form.work_type.id_for_label }}">Work type</label>
+  {{ form.work_type }}
+</div>
+<div class="two-col">
+  <div class="field">
+    <label for="{{ form.area_sqft.id_for_label }}">Area (sqft)</label>
+    {{ form.area_sqft }}
+    {{ form.area_sqft.errors }}
+  </div>
+  <div class="field">
+    <label for="{{ form.rate_per_sqft.id_for_label }}">Rate (₹/sqft)</label>
+    {{ form.rate_per_sqft }}
+    {{ form.rate_per_sqft.errors }}
+  </div>
+</div>
+<div class="field">
+  <label>Total estimation</label>
+  <div id="total-estimation-preview" style="background:var(--blue-600);color:#fff;border-radius:var(--radius);padding:9px 12px;font-size:15px;font-weight:700;text-align:center">₹0</div>
+  <div style="font-size:11px;color:var(--text-secondary);margin-top:4px">This is the source of truth — all work budgets are calculated from this amount</div>
+</div>
+<div class="field">
+  <label for="{{ form.notes.id_for_label }}">Notes (optional)</label>
+  {{ form.notes }}
+</div>
+
+<script>
+(function(){
+  var estType = document.getElementById('{{ form.estimation_type.id_for_label }}');
+  var workTypeField = document.getElementById('work-type-field');
+  var area = document.getElementById('{{ form.area_sqft.id_for_label }}');
+  var rate = document.getElementById('{{ form.rate_per_sqft.id_for_label }}');
+  var preview = document.getElementById('total-estimation-preview');
+
+  function toggleWorkType(){
+    workTypeField.style.display = (estType.value === 'custom') ? 'block' : 'none';
+  }
+  function updatePreview(){
+    var a = parseFloat(area.value) || 0;
+    var r = parseFloat(rate.value) || 0;
+    preview.textContent = '₹' + (a * r).toLocaleString('en-IN');
+  }
+  if (estType) { estType.addEventListener('change', toggleWorkType); toggleWorkType(); }
+  if (area) area.addEventListener('input', updatePreview);
+  if (rate) rate.addEventListener('input', updatePreview);
+  updatePreview();
+})();
+</script>

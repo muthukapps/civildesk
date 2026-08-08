@@ -13,10 +13,31 @@ def to_decimal(value):
 
 
 class Project(models.Model):
+    ESTIMATION_TYPE_CHOICES = [
+        ('G1', 'G1 — Ground + 1 Floor'),
+        ('G2', 'G2 — Ground + 2 Floors'),
+        ('custom', 'Custom — small / special work'),
+    ]
+    WORK_TYPE_CHOICES = [
+        ('terrace', 'Terrace'),
+        ('new_room', 'New room'),
+        ('rooftop', 'Rooftop'),
+        ('extension', 'Extension'),
+        ('renovation', 'Renovation'),
+        ('other', 'Other'),
+    ]
+
     organization = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name='projects')
     name = models.CharField(max_length=200)
+    location = models.CharField(max_length=200, blank=True)
     customer_name = models.CharField(max_length=200, blank=True)
-    total_budget = models.DecimalField(max_digits=12, decimal_places=2)
+    customer_mobile = models.CharField(max_length=20, blank=True, help_text='Used for future SMS notifications')
+    estimation_type = models.CharField(max_length=10, choices=ESTIMATION_TYPE_CHOICES, default='G1')
+    work_type = models.CharField(max_length=20, choices=WORK_TYPE_CHOICES, blank=True, help_text='Only relevant when estimation_type is custom')
+    area_sqft = models.DecimalField(max_digits=10, decimal_places=2)
+    rate_per_sqft = models.DecimalField(max_digits=10, decimal_places=2)
+    notes = models.TextField(blank=True)
+    total_budget = models.DecimalField(max_digits=12, decimal_places=2, help_text='area_sqft x rate_per_sqft — the source of truth all work budgets calculate from')
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -25,6 +46,12 @@ class Project(models.Model):
 
     def __str__(self):
         return self.name
+
+    def save(self, *args, **kwargs):
+        # total_budget is always derived, never entered directly — keeps it
+        # the single source of truth regardless of entry point (form, admin, shell).
+        self.total_budget = (self.area_sqft * self.rate_per_sqft).quantize(Decimal('0.01'))
+        super().save(*args, **kwargs)
 
     @property
     def work_allocated(self):

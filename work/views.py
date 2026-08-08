@@ -16,6 +16,11 @@ class ProjectListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return Project.objects.filter(organization=self.request.org)
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx['form'] = ProjectForm()
+        return ctx
+
 
 class ProjectCreateView(LoginRequiredMixin, CreateView):
     model = Project
