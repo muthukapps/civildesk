@@ -40,11 +40,35 @@ Project.objects.all()
 ### 2. Middleware Sets request.org
 `accounts/middleware.py` (`OrganizationMiddleware`) sets, on every request:
 - `request.org` — current user's org from their `OrganizationMembership`
+  (this is the actual security boundary, not the subdomain)
 - `request.org_role` — `'owner'`, `'admin'`, or `'staff'`
 - `request.is_org_admin` — `True` for owner/admin/superuser
+- `request.subdomain_org` — org detected from the URL's subdomain (see below),
+  not yet used to gate access, available for a future branded-login view
 
 Superusers with a membership get `request.org` set from it. Superusers
 without one are org-less (`request.org = None`).
+
+### 2b. Subdomain Strategy (production)
+CivilDesk uses **nested subdomains under its own short product code `cd`**,
+never Policy Manager's flat `<org>.velq.in` pattern — the two must never be
+confusable, by construction, not by convention:
+- `cd.velq.in` — CivilDesk's own superadmin (Django `/admin/`)
+- `<org-slug>.cd.velq.in` — a client org's portal, e.g. `vigneshconstruction.cd.velq.in`
+
+This requires its own wildcard DNS record (`*.cd.velq.in`) and its own
+wildcard SSL cert (DNS-01 challenge) — deliberately chosen so that
+**Policy Manager's live Nginx config, DNS, and SSL never need to be
+touched** to bring CivilDesk online. `get_subdomain_org()` in
+`accounts/middleware.py` parses this pattern; verified against
+`vigneshconstruction.cd.velq.in`, bare `cd.velq.in`, unknown orgs, and — to
+confirm no cross-product collision is even possible — a flat
+`<org>.velq.in`-shaped host, which correctly resolves to no org.
+
+Any future product follows the same shape: `<shortcode>.velq.in` for its
+superadmin, `<org>.<shortcode>.velq.in` for its clients. Each product's
+subdomain infrastructure stays fully independent of every other product's —
+no shared registry, no shared Nginx map to maintain.
 
 ### 3. Role Access
 Not yet finalized per-screen — decide as each feature is built:
