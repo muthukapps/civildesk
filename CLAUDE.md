@@ -17,11 +17,37 @@ venv/bin/python manage.py runserver 0.0.0.0:8000
 ## Current Scope (agreed, in order)
 1. Org + role (done — see `accounts` app)
 2. Work tab — Project → Section → Sub Split → Material/Worker billing blocks
-   (dynamic names, % of parent budget, editable column templates per block)
-   — **in progress now**, building against the client spec
-3. Users — org user management (invite/manage staff under an org)
-4. Document upload — per-section, grouped in a Documents view
-5. PDF export — at sub split, section, and whole-project level
+   — **built** (see `work` app). Full CRUD is working end to end:
+   - Project create via modal (intake form: location, customer name/mobile,
+     estimation type G1/G2/custom + work type, area×rate auto-calculated
+     total, notes). `total_budget` is always derived in `Project.save()` —
+     never directly editable.
+   - Section / Sub Split: add + edit (name and % of parent budget), each
+     with a live spent-vs-allocated rollup (`amount`/`spent`/`is_over_budget`
+     properties on the model, non-blocking — overspend just shows a warning).
+   - Billing blocks: one **material** + one **worker** block max per sub
+     split, enforced server-side (`add_billing_block`/`edit_billing_block`
+     reject duplicates, not just UI-hidden). Block type/template editable
+     only while it has zero rows (`block.rows.exists()` guard). Templates
+     live in `billing_templates.py` (6 material, 2 worker starting templates
+     from the client spec's §2); columns are a JSONField per block so any
+     instance's columns can diverge from its starting template.
+   - Billing rows: add (collapsed `.row-add-panel` toggle, not shown by
+     default), edit, delete (confirm dialog before delete). S.No
+     auto-increments and is not user-editable. Qty/Nos × Price auto-computes
+     into the amount column via `wireAutoCalc()` JS. Date-typed columns
+     render as `<input type="date">`.
+   - All ₹ amounts render through the `inr` template filter
+     (`work/templatetags/work_extras.py`) — Indian lakh/crore comma grouping.
+   - Section/sub split collapse state persists across full-page reloads via
+     `localStorage` (`data-toggle-id` + `toggleBlock()`), since every
+     add/edit is still a full-page POST+redirect, not AJAX.
+   - **Known gap, not yet requested:** all Work Layer CRUD is full-page
+     reload based, not AJAX. Policy Manager's finance module uses AJAX
+     modals — same pattern could be ported here later if asked.
+3. Users — org user management (invite/manage staff under an org) — **not started**
+4. Document upload — per-section, grouped in a Documents view — **not started**
+5. PDF export — at sub split, section, and whole-project level — **not started**
 
 **Explicitly parked, not in scope yet:** SMS templates, Supplier settings.
 Don't build these unless asked — they were deferred deliberately.
@@ -115,10 +141,20 @@ policymanager.
 ```
 Organization           → top-level tenant
 OrganizationMembership → user belongs to org with role (owner/admin/staff)
+Project                → belongs to org; area_sqft x rate_per_sqft = total_budget (derived, in save())
+Section                → belongs to Project; % of project.total_budget → .amount / .spent / .is_over_budget
+SubSplit               → belongs to Section; % of section.amount → same rollup properties
+BillingBlock           → belongs to SubSplit; block_type material/worker, one of each max per sub split;
+                          columns (JSONField list) + amount_column, editable only while it has zero rows
+BillingRow             → belongs to BillingBlock; values (JSONField dict keyed by column name)
 ```
-Work Layer models (Project, Section, SubSplit, billing rows) not yet built —
-design pending decisions on worker-block structure and nesting depth (see
-original spec discussion) before implementing.
+Key files: `work/models.py`, `work/views.py`, `work/billing_templates.py`
+(starting column templates), `work/templatetags/work_extras.py` (`inr`
+currency filter, `get_item` dict-lookup filter),
+`work/templates/work/project_detail.html` (the main, most-iterated-on
+template — collapsible sections/sub splits, inline edit forms, toggle-panel
+add-row forms, all wired to the localStorage collapse-state script at the
+bottom of the file).
 
 ## Database
 SQLite in development: `db.sqlite3`. Production DB choice not yet decided —
