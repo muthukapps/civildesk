@@ -20,6 +20,8 @@ body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);fon
 .topnav{background:var(--blue-900);padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:48px}
 .topnav-logo{color:#fff;font-size:16px;font-weight:600}
 .topnav a{color:#fff;text-decoration:none;font-size:13px}
+.link-btn{background:none;border:none;padding:0;color:#fff;text-decoration:none;font-size:13px;font-family:inherit;cursor:pointer}
+.link-btn:hover{text-decoration:underline}
 
 .content-area{padding:20px;max-width:1100px;margin:0 auto}
 
@@ -66,6 +68,11 @@ tr:last-child td{border-bottom:none}
 .section-chevron{margin-left:auto;transition:transform .2s;color:var(--text-secondary)}
 .section-block.open .section-chevron{transform:rotate(180deg)}
 
+/* PHASE (G1/G2) — one level above section, only rendered for multi-phase (G2) projects */
+.phase-block{border:1.5px solid var(--blue-800);margin-bottom:16px}
+.phase-block > .section-block-header{background:var(--blue-50)}
+.phase-badge{background:var(--blue-800);color:#fff;font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;letter-spacing:.3px}
+
 .subsplit-block{border:1px solid var(--border-light);border-radius:var(--radius);margin-top:12px;overflow:hidden}
 .subsplit-header{padding:10px 14px;background:var(--bg);display:flex;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}
 .subsplit-name{font-size:13px;font-weight:600;color:var(--text)}
@@ -110,3 +117,13 @@ input,select,textarea{width:100%;padding:7px 10px;border:1px solid var(--border)
 /* COLLAPSIBLE ROW-ADD */
 .row-add-panel{display:none;padding:10px;background:var(--bg);border-radius:var(--radius);margin-top:0}
 .row-add-panel.open{display:block}
+
+/* DOCUMENTS */
+.doc-list{list-style:none;padding:0;margin:0 0 8px}
+.doc-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border-light);font-size:13px}
+.doc-item a{color:var(--blue-600);text-decoration:none}
+.doc-item a:hover{text-decoration:underline}
+.doc-meta{color:var(--text-secondary);font-size:11px;margin-left:auto}
+
+/* AJAX FORM ERRORS */
+.form-error{color:var(--red-600);font-size:12px;margin-top:6px}

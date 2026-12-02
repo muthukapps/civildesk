@@ -1,0 +1,240 @@
+{% load work_extras %}<div class="section-block open" id="section-{{ section.pk }}" data-toggle-id="section-{{ section.pk }}">
+    <div class="section-block-header" onclick="toggleBlock(this.parentElement)">
+      <div class="section-name">
+        {{ section.name }}
+        <span class="section-pct-pill">{{ section.percent }}%</span>
+        <span class="section-amt">₹{{ section.amount|inr }}</span>
+        <span class="section-spent">&middot; Spent: ₹{{ section.spent|inr }}</span>
+        {% if section.is_over_budget %}
+          <span class="section-warn">⚠ over budget</span>
+        {% else %}
+          <span class="section-ok">✓ within budget</span>
+        {% endif %}
+        {% if section.is_over_allocated %}
+          <span class="section-warn">⚠ sub splits allocate ₹{{ section.allocated|inr }} — over this section's ₹{{ section.amount|inr }}</span>
+        {% endif %}
+      </div>
+      <a href="{% url 'export_section_excel' section.pk %}" class="btn btn-sm" style="margin-left:8px" onclick="event.stopPropagation()" title="Export this section to Excel">⬇</a>
+      <button type="button" class="btn btn-sm" style="margin-left:8px" onclick="event.stopPropagation();document.getElementById('section-edit-{{ section.pk }}').classList.toggle('open')" title="Edit section">✎</button>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+      <div class="row-add-panel" id="section-edit-{{ section.pk }}">
+        <form method="post" action="{% url 'edit_section' section.pk %}" class="inline-form ajax-form">
+          {% csrf_token %}
+          <div class="field"><label>Section name</label><input type="text" name="name" value="{{ section.name }}" required></div>
+          <div class="field"><label>% of project budget</label><input type="number" step="0.01" name="percent" value="{{ section.percent }}" required style="width:90px"></div>
+          <button type="submit" class="btn btn-sm btn-primary">Save</button>
+        </form>
+      </div>
+
+      {% for sub in section.subsplits.all %}
+      <div class="subsplit-block open" data-toggle-id="subsplit-{{ sub.pk }}">
+        <div class="subsplit-header" onclick="toggleBlock(this.parentElement)">
+          <span class="subsplit-name">{{ sub.name }}</span>
+          <span class="subsplit-pct-pill">{{ sub.percent }}%</span>
+          <span class="subsplit-amt">= ₹{{ sub.amount|inr }}</span>
+          {% if sub.is_over_budget %}<span class="section-warn">⚠ ₹{{ sub.spent|inr }} spent — over budget</span>{% endif %}
+          <button type="button" class="btn btn-sm" style="margin-left:8px" onclick="event.stopPropagation();document.getElementById('subsplit-edit-{{ sub.pk }}').classList.toggle('open')" title="Edit sub split">✎</button>
+          <form method="post" action="{% url 'delete_subsplit' sub.pk %}" style="display:inline" class="ajax-form" data-confirm="Delete sub split &quot;{{ sub.name }}&quot;? This also deletes its billing blocks and all rows — cannot be undone.">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm" title="Delete sub split" onclick="event.stopPropagation()">✕</button>
+          </form>
+          <span class="subsplit-chevron">▾</span>
+        </div>
+        <div class="subsplit-body">
+          <div class="row-add-panel" id="subsplit-edit-{{ sub.pk }}">
+            <form method="post" action="{% url 'edit_subsplit' sub.pk %}" class="inline-form ajax-form">
+              {% csrf_token %}
+              <div class="field"><label>Sub split name</label><input type="text" name="name" value="{{ sub.name }}" required></div>
+              <div class="field"><label>% of section</label><input type="number" step="0.01" name="percent" value="{{ sub.percent }}" required style="width:90px"></div>
+              <button type="submit" class="btn btn-sm btn-primary">Save</button>
+            </form>
+          </div>
+
+          {% for block in sub.billing_blocks.all %}
+          <div class="billing-block">
+            <div class="billing-block-header">
+              <div class="billing-block-title">
+                {{ block.get_block_type_display }} — {{ block.template_name }}
+                {% if block.rows.count == 0 %}
+                <button type="button" class="btn btn-sm" onclick="document.getElementById('block-edit-{{ block.pk }}').classList.toggle('open')" title="Change type/template">✎</button>
+                {% endif %}
+              </div>
+              <span style="font-size:11px;color:var(--text-secondary)">Total: <strong style="color:var(--text)">₹{{ block.total|inr }}</strong></span>
+            </div>
+
+            {% if block.rows.count == 0 %}
+            <div class="row-add-panel" id="block-edit-{{ block.pk }}">
+              <form method="post" action="{% url 'edit_billing_block' block.pk %}" class="inline-form ajax-form">
+                {% csrf_token %}
+                <div class="field">
+                  <label>Block type</label>
+                  <select name="block_type" id="block_type_edit{{ block.pk }}" onchange="filterTemplates('edit{{ block.pk }}')">
+                    {% if block.block_type == 'material' or not sub.has_material_block %}<option value="material" {% if block.block_type == 'material' %}selected{% endif %}>Material</option>{% endif %}
+                    {% if block.block_type == 'worker' or not sub.has_worker_block %}<option value="worker" {% if block.block_type == 'worker' %}selected{% endif %}>Worker</option>{% endif %}
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Template</label>
+                  <select name="template_name" id="template_name_edit{{ block.pk }}">
+                    {% for name in material_templates %}<option value="{{ name }}" data-type="material" {% if name == block.template_name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                    {% for name in worker_templates %}<option value="{{ name }}" data-type="worker" {% if name == block.template_name %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                  </select>
+                </div>
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+              </form>
+            </div>
+            {% endif %}
+
+            <div class="billing-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    {% for col in block.columns %}
+                    <th>
+                      {{ col }}
+                      {% if col == 'S.No' %}
+                      {% elif col in block.linked_columns %}
+                      <span title="Linked to this block's amount calculation — cannot be removed" style="cursor:help">🔒</span>
+                      {% else %}
+                      <form method="post" action="{% url 'remove_block_column' block.pk %}" style="display:inline" class="ajax-form" data-confirm="Delete column &quot;{{ col }}&quot;? Any values already entered in it will be lost.">
+                        {% csrf_token %}
+                        <input type="hidden" name="name" value="{{ col }}">
+                        <button type="submit" class="btn btn-sm" style="padding:0 5px" title="Remove column">✕</button>
+                      </form>
+                      {% endif %}
+                    </th>
+                    {% endfor %}
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in block.rows.all %}
+                  <tr id="row-view-{{ row.pk }}">
+                    {% for col in block.columns %}<td>{% if col == 'Date' %}{{ row.values|get_item:col|indian_date }}{% else %}{{ row.values|get_item:col }}{% endif %}</td>{% endfor %}
+                    <td style="white-space:nowrap">
+                      <button type="button" class="btn btn-sm" title="Edit row" onclick="document.getElementById('row-view-{{ row.pk }}').style.display='none';document.getElementById('row-edit-{{ row.pk }}').style.display='table-row'">✎</button>
+                      <form method="post" action="{% url 'delete_billing_row' row.pk %}" style="display:inline" class="ajax-form" data-confirm="Delete this row?">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm" title="Delete row">✕</button>
+                      </form>
+                    </td>
+                  </tr>
+                  <tr id="row-edit-{{ row.pk }}" style="display:none">
+                    <td colspan="{{ block.columns|length|add:1 }}">
+                      <form method="post" action="{% url 'edit_billing_row' row.pk %}" class="inline-form ajax-form" style="margin:0">
+                        {% csrf_token %}
+                        {% for col in block.columns %}
+                          {% if col == 'S.No' %}
+                          <div class="field" style="min-width:60px"><label>S.No</label><input type="text" value="{{ row.values|get_item:col }}" disabled style="background:var(--border-light)"></div>
+                          {% elif col == 'Date' %}
+                          <div class="field"><label>Date</label><input type="date" name="Date" value="{{ row.values|get_item:col }}"></div>
+                          {% else %}
+                          <div class="field"><label>{{ col }}</label><input type="text" name="{{ col }}" value="{{ row.values|get_item:col }}"></div>
+                          {% endif %}
+                        {% endfor %}
+                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                        <button type="button" class="btn btn-sm" onclick="document.getElementById('row-edit-{{ row.pk }}').style.display='none';document.getElementById('row-view-{{ row.pk }}').style.display='table-row'">Cancel</button>
+                      </form>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                  <tr class="billing-total-row">
+                    <td colspan="{{ block.columns|length }}" style="text-align:right">{{ block.get_block_type_display }} total</td>
+                    <td class="{% if block.total > sub.amount %}warn-amt{% else %}ok-amt{% endif %}">₹{{ block.total|inr }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <button type="button" class="add-row-btn" onclick="document.getElementById('row-panel-{{ block.pk }}').classList.toggle('open')">+ Add row</button>
+              <div class="row-add-panel" id="row-panel-{{ block.pk }}">
+                <form method="post" action="{% url 'add_billing_row' block.pk %}" class="inline-form ajax-form" id="row-form-{{ block.pk }}" data-amount-column="{{ block.amount_column }}">
+                  {% csrf_token %}
+                  {% for col in block.columns %}
+                    {% if col == 'S.No' %}
+                    <div class="field" style="min-width:60px">
+                      <label>S.No</label>
+                      <input type="text" value="{{ block.rows.count|add:1 }}" disabled style="background:var(--border-light)">
+                      <input type="hidden" name="S.No" value="{{ block.rows.count|add:1 }}">
+                    </div>
+                    {% elif col == 'Date' %}
+                    <div class="field"><label>Date</label><input type="date" name="Date"></div>
+                    {% else %}
+                    <div class="field"><label>{{ col }}</label><input type="text" name="{{ col }}"></div>
+                    {% endif %}
+                  {% endfor %}
+                  <button type="submit" class="btn btn-sm btn-primary">Add row</button>
+                </form>
+              </div>
+              <form method="post" action="{% url 'add_block_column' block.pk %}" class="inline-form ajax-form" style="margin-top:6px">
+                {% csrf_token %}
+                <div class="field" style="min-width:140px"><label>New column name</label><input type="text" name="name" required></div>
+                <button type="submit" class="btn btn-sm">+ Add column</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+
+          {% if not sub.has_material_block or not sub.has_worker_block %}
+          <form method="post" action="{% url 'add_billing_block' sub.pk %}" class="inline-form ajax-form">
+            {% csrf_token %}
+            <div class="field">
+              <label>Block type</label>
+              <select name="block_type" id="block_type_{{ sub.pk }}" onchange="filterTemplates({{ sub.pk }})">
+                {% if not sub.has_material_block %}<option value="material">Material</option>{% endif %}
+                {% if not sub.has_worker_block %}<option value="worker">Worker</option>{% endif %}
+              </select>
+            </div>
+            <div class="field">
+              <label>Template</label>
+              <select name="template_name" id="template_name_{{ sub.pk }}">
+                {% for name in material_templates %}<option value="{{ name }}" data-type="material">{{ name }}</option>{% endfor %}
+                {% for name in worker_templates %}<option value="{{ name }}" data-type="worker">{{ name }}</option>{% endfor %}
+              </select>
+            </div>
+            <button type="submit" class="btn btn-sm">+ Add material/worker block</button>
+          </form>
+          {% else %}
+          <div style="font-size:12px;color:var(--text-secondary);margin-top:8px">Material and Worker blocks already added — that's the max for one sub split.</div>
+          {% endif %}
+
+        </div>
+      </div>
+      {% endfor %}
+
+      <div class="section-documents">
+        <div style="font-size:12px;font-weight:600;color:var(--text-secondary);margin:10px 0 6px">Documents</div>
+        {% if section.documents.all %}
+        <ul class="doc-list">
+          {% for doc in section.documents.all %}
+          <li class="doc-item">
+            <a href="{{ doc.file.url }}" target="_blank" rel="noopener">{{ doc.original_filename }}</a>
+            <span class="doc-meta">{{ doc.uploaded_at|date:"d M Y" }}{% if doc.uploaded_by %} &middot; {{ doc.uploaded_by.username }}{% endif %}</span>
+            <form method="post" action="{% url 'delete_document' doc.pk %}" style="display:inline" onsubmit="return confirm('Delete this document?')">
+              {% csrf_token %}
+              <input type="hidden" name="came_from" value="project_detail">
+              <button type="submit" class="btn btn-sm" title="Delete document">✕</button>
+            </form>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+        <button type="button" class="btn btn-sm" onclick="document.getElementById('doc-upload-{{ section.pk }}').classList.toggle('open')">+ Upload doc</button>
+        <div class="row-add-panel" id="doc-upload-{{ section.pk }}">
+          <form method="post" action="{% url 'upload_document' section.pk %}" enctype="multipart/form-data" class="inline-form">
+            {% csrf_token %}
+            <div class="field"><label>File</label>{{ document_form.file }}</div>
+            <button type="submit" class="btn btn-sm btn-primary">Upload</button>
+          </form>
+        </div>
+      </div>
+
+      <form method="post" action="{% url 'add_subsplit' section.pk %}" class="inline-form ajax-form">
+        {% csrf_token %}
+        <div class="field"><label>Sub split name</label><input type="text" name="name" required></div>
+        <div class="field"><label>% of section</label><input type="number" step="0.01" name="percent" required style="width:90px"></div>
+        <button type="submit" class="btn btn-sm add-subsplit-btn" style="width:auto">+ Add sub split</button>
+      </form>
+
+    </div>
+  </div>

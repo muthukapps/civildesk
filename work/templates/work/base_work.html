@@ -11,7 +11,10 @@
   <div style="display:flex;gap:16px;align-items:center">
     <a href="{% url 'project_list' %}">Projects</a>
     <a href="{% url 'dashboard' %}">Dashboard</a>
-    <a href="{% url 'logout' %}">Log out</a>
+    <form method="post" action="{% url 'logout' %}" style="margin:0">
+      {% csrf_token %}
+      <button type="submit" class="link-btn">Log out</button>
+    </form>
   </div>
 </div>
 {% if messages %}
@@ -22,5 +25,27 @@
 </div>
 {% endif %}
 {% block content %}{% endblock %}
+<script>
+function toggleBlock(el){
+  el.classList.toggle('open');
+  var id = el.dataset.toggleId;
+  if (id) localStorage.setItem('cd_open_' + id, el.classList.contains('open'));
+}
+
+function applyCollapseState(root){
+  var nodes = [];
+  if (root.hasAttribute && root.hasAttribute('data-toggle-id')) nodes.push(root);
+  root.querySelectorAll('[data-toggle-id]').forEach(function(el){ nodes.push(el); });
+  nodes.forEach(function(el){
+    var stored = localStorage.getItem('cd_open_' + el.dataset.toggleId);
+    if (stored === 'false') el.classList.remove('open');
+    else if (stored === 'true') el.classList.add('open');
+  });
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  applyCollapseState(document);
+});
+</script>
 </body>
 </html>

@@ -1,0 +1,15 @@
+{% load work_extras %}<div class="work-budget-bar" id="work-budget-bar">
+  <div>
+    <div style="font-size:12px;color:var(--text-secondary);margin-bottom:2px">Work budget</div>
+    <div style="font-size:15px;font-weight:600">₹{{ project.total_budget|inr }} total</div>
+  </div>
+  <div class="work-budget-stats">
+    <div class="work-budget-stat">
+      <div class="work-budget-stat-label">Allocated</div>
+      <div class="work-budget-stat-val" style="color:{% if project.is_over_allocated %}var(--red-600){% else %}var(--blue-600){% endif %}">₹{{ project.work_allocated|inr }}</div>
+      {% if project.is_over_allocated %}<div class="section-warn" style="margin-top:2px">⚠ over total budget</div>{% endif %}
+    </div>
+    <div class="work-budget-stat"><div class="work-budget-stat-label">Spent</div><div class="work-budget-stat-val" style="color:var(--amber-600)">₹{{ project.work_spent|inr }}</div></div>
+    <div class="work-budget-stat"><div class="work-budget-stat-label">Remaining</div><div class="work-budget-stat-val" style="color:var(--green-600)">₹{{ project.work_remaining|inr }}</div></div>
+  </div>
+</div>

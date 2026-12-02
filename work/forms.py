@@ -1,5 +1,5 @@
 from django import forms
-from .models import Project, Section, SubSplit
+from .models import Project, Phase, Section, SubSplit, Document
 from .billing_templates import get_template_choices
 
 
@@ -12,6 +12,20 @@ class ProjectForm(forms.ModelForm):
         ]
         # total_budget is intentionally excluded — it's always derived from
         # area_sqft x rate_per_sqft in Project.save(), never entered directly.
+        widgets = {
+            'customer_mobile': forms.TextInput(attrs={
+                'maxlength': '10', 'pattern': '[0-9]{10}', 'inputmode': 'numeric',
+                'placeholder': '10-digit mobile number',
+            }),
+        }
+
+
+class PhaseForm(forms.ModelForm):
+    class Meta:
+        model = Phase
+        fields = ['percent']
+        # name ('G1'/'G2') is fixed by the project's estimation_type at
+        # creation time, not user-renameable like Section/SubSplit names.
 
 
 class SectionForm(forms.ModelForm):
@@ -24,6 +38,12 @@ class SubSplitForm(forms.ModelForm):
     class Meta:
         model = SubSplit
         fields = ['name', 'percent']
+
+
+class DocumentUploadForm(forms.ModelForm):
+    class Meta:
+        model = Document
+        fields = ['file']
 
 
 class BillingBlockCreateForm(forms.Form):

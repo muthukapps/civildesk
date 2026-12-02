@@ -1,0 +1,61 @@
+{% extends 'work/base_work.html' %}
+{% block title %}Activity — {{ project.name }} — CivilDesk{% endblock %}
+{% block content %}
+<div class="content-area">
+
+  <div class="work-tabs" style="display:flex;gap:8px;margin-bottom:14px">
+    <a href="{% url 'project_detail' project.pk %}" class="btn btn-sm{% if request.resolver_match.url_name == 'project_detail' %} btn-primary{% endif %}">Work</a>
+    <a href="{% url 'project_documents' project.pk %}" class="btn btn-sm{% if request.resolver_match.url_name == 'project_documents' %} btn-primary{% endif %}">Documents</a>
+    <a href="{% url 'project_activity' project.pk %}" class="btn btn-sm{% if request.resolver_match.url_name == 'project_activity' %} btn-primary{% endif %}">Activity</a>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div style="font-size:16px;font-weight:600">{{ project.name }} — Activity</div>
+  </div>
+
+  {% if general_logs %}
+  <div class="section-block open" data-toggle-id="activity-general" style="margin-bottom:12px">
+    <div class="section-block-header" onclick="toggleBlock(this.parentElement)">
+      <div class="section-name">General <span class="section-pct-pill">{{ general_logs|length }}</span></div>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+      <ul class="doc-list">
+        {% for log in general_logs %}
+        <li class="doc-item" style="align-items:flex-start">
+          <span class="{% if log.action == 'add' %}section-ok{% elif log.action == 'delete' %}section-warn{% else %}section-pct-pill{% endif %}" style="flex-shrink:0">{{ log.get_action_display }}</span>
+          <span>{{ log.description }}</span>
+          <span class="doc-meta" style="white-space:nowrap">{{ log.created_at|date:"d M Y, H:i" }}{% if log.actor %} &middot; {{ log.actor.username }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  {% for section, logs in grouped_logs %}
+  <div class="section-block open" data-toggle-id="activity-section-{{ section.pk }}" style="margin-bottom:12px">
+    <div class="section-block-header" onclick="toggleBlock(this.parentElement)">
+      <div class="section-name">{{ section.name }} <span class="section-pct-pill">{{ logs|length }}</span></div>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+      <ul class="doc-list">
+        {% for log in logs %}
+        <li class="doc-item" style="align-items:flex-start">
+          <span class="{% if log.action == 'add' %}section-ok{% elif log.action == 'delete' %}section-warn{% else %}section-pct-pill{% endif %}" style="flex-shrink:0">{{ log.get_action_display }}</span>
+          <span>{{ log.description }}</span>
+          <span class="doc-meta" style="white-space:nowrap">{{ log.created_at|date:"d M Y, H:i" }}{% if log.actor %} &middot; {{ log.actor.username }}{% endif %}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% empty %}
+  {% if not general_logs %}
+  <div class="card"><div style="font-size:13px;color:var(--text-secondary)">No activity recorded yet.</div></div>
+  {% endif %}
+  {% endfor %}
+
+</div>
+{% endblock %}

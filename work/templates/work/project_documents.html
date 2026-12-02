@@ -1,0 +1,88 @@
+{% extends 'work/base_work.html' %}
+{% block title %}Documents — {{ project.name }} — CivilDesk{% endblock %}
+{% block content %}
+<div class="content-area">
+
+  <div class="work-tabs" style="display:flex;gap:8px;margin-bottom:14px">
+    <a href="{% url 'project_detail' project.pk %}" class="btn btn-sm{% if request.resolver_match.url_name == 'project_detail' %} btn-primary{% endif %}">Work</a>
+    <a href="{% url 'project_documents' project.pk %}" class="btn btn-sm{% if request.resolver_match.url_name == 'project_documents' %} btn-primary{% endif %}">Documents</a>
+    <a href="{% url 'project_activity' project.pk %}" class="btn btn-sm{% if request.resolver_match.url_name == 'project_activity' %} btn-primary{% endif %}">Activity</a>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <div style="font-size:16px;font-weight:600">{{ project.name }} — Documents</div>
+  </div>
+
+  <div class="section-block open" data-toggle-id="project-docs">
+    <div class="section-block-header" onclick="toggleBlock(this.parentElement)">
+      <div class="section-name">Project-level documents</div>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+      {% if project_level_documents %}
+      <ul class="doc-list">
+        {% for doc in project_level_documents %}
+        <li class="doc-item">
+          <a href="{{ doc.file.url }}" target="_blank" rel="noopener">{{ doc.original_filename }}</a>
+          <span class="doc-meta">{{ doc.uploaded_at|date:"d M Y" }}{% if doc.uploaded_by %} &middot; {{ doc.uploaded_by.username }}{% endif %}</span>
+          <form method="post" action="{% url 'delete_document' doc.pk %}" style="display:inline" onsubmit="return confirm('Delete this document?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm" title="Delete document">✕</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div style="font-size:12px;color:var(--text-secondary)">No project-level documents yet.</div>
+      {% endif %}
+      <form method="post" action="{% url 'upload_project_document' project.pk %}" enctype="multipart/form-data" class="inline-form" style="margin-top:10px">
+        {% csrf_token %}
+        <div class="field"><label>File</label>{{ document_form.file }}</div>
+        <button type="submit" class="btn btn-sm btn-primary">Upload</button>
+      </form>
+    </div>
+  </div>
+
+  {% for section in sections_with_documents %}
+  <div class="section-block open" data-toggle-id="docs-section-{{ section.pk }}">
+    <div class="section-block-header" onclick="toggleBlock(this.parentElement)">
+      <div class="section-name">{{ section.name }}</div>
+      <span class="section-chevron">▾</span>
+    </div>
+    <div class="section-body">
+      {% if section.documents.all %}
+      <ul class="doc-list">
+        {% for doc in section.documents.all %}
+        <li class="doc-item">
+          <a href="{{ doc.file.url }}" target="_blank" rel="noopener">{{ doc.original_filename }}</a>
+          <span class="doc-meta">{{ doc.uploaded_at|date:"d M Y" }}{% if doc.uploaded_by %} &middot; {{ doc.uploaded_by.username }}{% endif %}</span>
+          <form method="post" action="{% url 'delete_document' doc.pk %}" style="display:inline" onsubmit="return confirm('Delete this document?')">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-sm" title="Delete document">✕</button>
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <div style="font-size:12px;color:var(--text-secondary)">No documents uploaded to this section yet — use "+ Upload doc" on the Work tab.</div>
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+
+</div>
+<script>
+function toggleBlock(el){
+  el.classList.toggle('open');
+  var id = el.dataset.toggleId;
+  if (id) localStorage.setItem('cd_open_' + id, el.classList.contains('open'));
+}
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('[data-toggle-id]').forEach(function(el){
+    var stored = localStorage.getItem('cd_open_' + el.dataset.toggleId);
+    if (stored === 'false') el.classList.remove('open');
+    else if (stored === 'true') el.classList.add('open');
+  });
+});
+</script>
+{% endblock %}

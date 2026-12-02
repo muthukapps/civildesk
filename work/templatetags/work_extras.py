@@ -1,3 +1,4 @@
+import datetime
 from decimal import Decimal, InvalidOperation
 
 from django import template
@@ -8,6 +9,19 @@ register = template.Library()
 @register.filter
 def get_item(d, key):
     return d.get(key, '') if d else ''
+
+
+@register.filter
+def indian_date(value):
+    """Render a stored ISO date ('YYYY-MM-DD', from <input type=date>) as dd/mm/yyyy for display.
+    Storage stays ISO so the edit form's date input keeps prefilling correctly."""
+    if not value:
+        return value
+    try:
+        d = datetime.date.fromisoformat(value)
+    except (ValueError, TypeError):
+        return value
+    return d.strftime('%d/%m/%Y')
 
 
 def _group_indian(digits):

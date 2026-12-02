@@ -7,6 +7,8 @@
   body{font-family:sans-serif;background:#f5f6fa;margin:0;color:#1a1d2e}
   .topbar{background:#0C447C;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center}
   .topbar a{color:#fff;text-decoration:none;font-size:13px}
+  .topbar .link-btn{background:none;border:none;padding:0;color:#fff;text-decoration:none;font-size:13px;font-family:inherit;cursor:pointer}
+  .topbar .link-btn:hover{text-decoration:underline}
   .content{padding:24px}
   .card{background:#fff;border-radius:12px;padding:20px;max-width:480px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
   .meta{color:#6b7280;font-size:13px;margin-top:4px}
@@ -15,7 +17,10 @@
 <body>
 <div class="topbar">
   <strong>CivilDesk</strong>
-  <a href="{% url 'logout' %}">Log out</a>
+  <form method="post" action="{% url 'logout' %}" style="margin:0">
+    {% csrf_token %}
+    <button type="submit" class="link-btn">Log out</button>
+  </form>
 </div>
 <div class="content">
   <div class="card">
